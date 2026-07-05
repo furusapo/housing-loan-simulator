@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>住宅ローン返済シミュレーション</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;
+  background:linear-gradient(135deg,#fff7d6,#ffe3ec,#e5f3ff);
+  color:#333;
+}
+.wrapper{max-width:1100px;margin:auto;padding:28px}
+h1{
+  text-align:center;
+  font-size:32px;
+  margin:10px 0 8px;
+}
+.lead{text-align:center;font-size:16px;margin-bottom:26px}
+.card{
+  background:rgba(255,255,255,.9);
+  border-radius:24px;
+  padding:24px;
+  box-shadow:0 12px 30px rgba(0,0,0,.08);
+  margin-bottom:22px;
+}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+label{font-weight:700;margin-bottom:8px;display:block}
+.input-row{margin-bottom:18px}
+input[type=number],input[type=range]{
+  width:100%;
+}
+input[type=number]{
+  padding:14px;
+  border-radius:14px;
+  border:2px solid #eee;
+  font-size:18px;
+}
+input[type=range]{accent-color:#ff7aa2}
+.results{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:16px;
+}
+.result{
+  border-radius:20px;
+  padding:20px;
+  text-align:center;
+  background:#fff;
+  border:3px solid #ffe1ec;
+}
+.result strong{
+  display:block;
+  font-size:28px;
+  margin-top:8px;
+  color:#e84d7a;
+}
+.big-save{
+  background:linear-gradient(135deg,#ff7aa2,#ffb347);
+  color:#fff;
+  text-align:center;
+  border-radius:26px;
+  padding:28px;
+}
+.big-save .money{
+  font-size:46px;
+  font-weight:900;
+  margin:8px 0;
+}
+.bar-area{margin-top:18px}
+.bar-label{display:flex;justify-content:space-between;font-weight:700;margin:14px 0 6px}
+.bar-bg{
+  height:34px;
+  background:#f0f0f0;
+  border-radius:99px;
+  overflow:hidden;
+}
+.bar{
+  height:100%;
+  border-radius:99px;
+  background:linear-gradient(90deg,#7cc6ff,#ff7aa2);
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+  background:#fff;
+  border-radius:18px;
+  overflow:hidden;
+}
+th,td{
+  padding:14px;
+  text-align:right;
+  border-bottom:1px solid #eee;
+}
+th:first-child,td:first-child{text-align:left}
+th{background:#fff0f5}
+.good{color:#e84d7a;font-weight:900}
+.note{
+  font-size:13px;
+  color:#666;
+  line-height:1.7;
+}
+@media(max-width:800px){
+  .grid,.results{grid-template-columns:1fr}
+  h1{font-size:25px}
+  .big-save .money{font-size:34px}
+}
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <h1>🏠 住宅ローン返済シミュレーション</h1>
+  <p class="lead">頭金を入れると、35年間で支払う利息がどれだけ変わるかを見える化します。</p>
+
+  <div class="card grid">
+    <div>
+      <div class="input-row">
+        <label>物件価格（万円）</label>
+        <input id="price" type="number" value="5000">
+      </div>
+      <div class="input-row">
+        <label>頭金（万円） <span id="downText"></span></label>
+        <input id="down" type="range" min="0" max="3000" step="50" value="500">
+        <input id="downNum" type="number" value="500">
+      </div>
+    </div>
+
+    <div>
+      <div class="input-row">
+        <label>金利（年利 %）</label>
+        <input id="rate" type="number" step="0.01" value="0.8">
+      </div>
+      <div class="input-row">
+        <label>返済期間（年）</label>
+        <input id="years" type="number" value="35">
+      </div>
+    </div>
+  </div>
+
+  <div class="card results">
+    <div class="result">毎月返済<strong id="monthly">-</strong></div>
+    <div class="result">総支払額<strong id="total">-</strong></div>
+    <div class="result">支払利息<strong id="interest">-</strong></div>
+  </div>
+
+  <div class="big-save">
+    <div>頭金を入れることで減らせる利息</div>
+    <div class="money" id="saveInterest">-</div>
+    <div id="saveTotal">総支払額もこれだけ変わります</div>
+  </div>
+
+  <div class="card">
+    <h2>📊 頭金なし vs 頭金あり</h2>
+    <div class="bar-area">
+      <div class="bar-label"><span>頭金なし</span><span id="barNoText"></span></div>
+      <div class="bar-bg"><div id="barNo" class="bar"></div></div>
+
+      <div class="bar-label"><span>頭金あり</span><span id="barYesText"></span></div>
+      <div class="bar-bg"><div id="barYes" class="bar"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>💰 頭金別・利息比較</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>頭金</th>
+          <th>借入額</th>
+          <th>支払利息</th>
+          <th>頭金なしとの差</th>
+        </tr>
+      </thead>
+      <tbody id="table"></tbody>
+    </table>
+  </div>
+
+  <p class="note">
+    ※ 元利均等返済で概算計算しています。実際の住宅ローンでは金融機関、保証料、手数料、団信、金利タイプなどにより金額が変わります。
+  </p>
+</div>
+
+<script>
+const price=document.getElementById("price");
+const down=document.getElementById("down");
+const downNum=document.getElementById("downNum");
+const rate=document.getElementById("rate");
+const years=document.getElementById("years");
+
+function yenMan(n){return Math.round(n).toLocaleString()+"万円"}
+function yen(n){return Math.round(n).toLocaleString()+"円"}
+
+function calc(loanMan){
+  const principal=loanMan*10000;
+  const r=Number(rate.value)/100/12;
+  const n=Number(years.value)*12;
+  let monthly;
+  if(r===0){monthly=principal/n}
+  else{monthly=principal*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1)}
+  const total=monthly*n;
+  const interest=total-principal;
+  return {monthly,totalMan:total/10000,interestMan:interest/10000};
+}
+
+function update(){
+  let p=Number(price.value);
+  let d=Number(downNum.value);
+  if(d<0)d=0;
+  if(d>p)d=p;
+  down.max=p;
+  down.value=d;
+  downNum.value=d;
+
+  const loan=p-d;
+  const no=calc(p);
+  const yes=calc(loan);
+
+  document.getElementById("downText").textContent=`現在：${yenMan(d)}`;
+  document.getElementById("monthly").textContent=yen(yes.monthly);
+  document.getElementById("total").textContent=yenMan(yes.totalMan);
+  document.getElementById("interest").textContent=yenMan(yes.interestMan);
+
+  const saveInterest=no.interestMan-yes.interestMan;
+  const saveTotal=no.totalMan-yes.totalMan;
+
+  document.getElementById("saveInterest").textContent=yenMan(saveInterest);
+  document.getElementById("saveTotal").textContent=`総支払額は ${yenMan(saveTotal)} 変わります`;
+
+  document.getElementById("barNoText").textContent=yenMan(no.totalMan);
+  document.getElementById("barYesText").textContent=yenMan(yes.totalMan);
+
+  const max=Math.max(no.totalMan,yes.totalMan);
+  document.getElementById("barNo").style.width=(no.totalMan/max*100)+"%";
+  document.getElementById("barYes").style.width=(yes.totalMan/max*100)+"%";
+
+  const tbody=document.getElementById("table");
+  tbody.innerHTML="";
+  [0,100,300,500,700,1000,1500,2000].forEach(x=>{
+    if(x>p)return;
+    const c=calc(p-x);
+    const diff=no.interestMan-c.interestMan;
+    tbody.innerHTML+=`
+      <tr>
+        <td>${yenMan(x)}</td>
+        <td>${yenMan(p-x)}</td>
+        <td>${yenMan(c.interestMan)}</td>
+        <td class="good">${yenMan(diff)} お得</td>
+      </tr>`;
+  });
+}
+
+[price,down,downNum,rate,years].forEach(el=>el.addEventListener("input",()=>{
+  if(el===down)downNum.value=down.value;
+  if(el===downNum)down.value=downNum.value;
+  update();
+}));
+
+update();
+</script>
+</body>
+</html>
